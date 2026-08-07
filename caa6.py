@@ -1,63 +1,54 @@
-import random 
-  
-comparison_count = 0  # Global counter 
-  
-def min_max_dc(arr, low, high): 
-    global comparison_count 
-    # Base case: single element 
-    if low == high: 
-        return arr[low], arr[low] 
-    # Base case: two elements 
-    if high == low + 1: 
-        comparison_count += 1 
-        if arr[low] < arr[high]: 
-            return arr[low], arr[high] 
-        return arr[high], arr[low] 
-  
-    # Divide 
-    mid = (low + high) // 2 
-    lmin, lmax = min_max_dc(arr, low, mid) 
-    rmin, rmax = min_max_dc(arr, mid + 1, high) 
-  
-    # Conquer: combine with 2 comparisons 
-    comparison_count += 1 
-    overall_min = lmin if lmin < rmin else rmin 
-    comparison_count += 1 
-    overall_max = lmax if lmax > rmax else rmax 
-    return overall_min, overall_max 
-  
-def min_max_naive(arr): 
-    mn, mx = arr[0], arr[0] 
-    comps = 0 
-    for x in arr[1:]: 
-        comps += 1 
-        if x < mn: mn = x 
-        comps += 1 
-        if x > mx: mx = x 
-    return mn, mx, comps 
-  
-# --- Demonstration on small array --- 
-arr = [3, 1, 7, 4, 9, 2, 8, 5, 6, 0] 
-comparison_count = 0 
-mn, mx = min_max_dc(arr, 0, len(arr) - 1) 
-dc_comps = comparison_count 
-_, _, naive_comps = min_max_naive(arr) 
-print(f'Array: {arr}') 
-print(f'Min: {mn}, Max: {mx}') 
-print(f'D&C Comparisons: {dc_comps}') 
-print(f'Naive Comparisons: {naive_comps}') 
-  
-# --- Performance Analysis --- 
-print(f'\n{"Size":>8} {"DC Comps":>12} {"Naive Comps":>14} {"Formula 3n/2-2":>16}') 
-print('-' * 56) 
-for size in [10, 100, 1000, 10000]: 
-    arr = [random.randint(1, 10000) for _ in range(size)] 
-    comparison_count = 0 
-    mn, mx = min_max_dc(arr, 0, len(arr) - 1) 
-    dc = comparison_count 
-    _, _, naive = min_max_naive(arr) 
+def matrix_chain_order(dims):
+    """
+    Matrix Chain Multiplication using DP
+    dims: list of dimensions, matrix i has dims[i-1] x dims[i]
+    Time: O(n^3), Space: O(n^2)
+    """
+    n = len(dims) - 1
+    # m[i][j] = minimum multiplications for matrices i..j
+    m = [[0] * (n + 1) for _ in range(n + 1)]
+    s = [[0] * (n + 1) for _ in range(n + 1)]
+    # l is the chain length
+    for l in range(2, n + 1):
+        for i in range(1, n - l + 2):
+            j = i + l - 1
+            m[i][j] = float('inf')
+            for k in range(i, j):
+                cost = m[i][k] + m[k+1][j] + dims[i-1] * dims[k] * dims[j]
+                if cost < m[i][j]:
+                    m[i][j] = cost
+                    s[i][j] = k
+    return m, s
 
-     
-    formula = 3 * size // 2 - 2 
-    print(f'{size:>8} {dc:>12} {naive:>14} {formula:>16}') 
- 
+
+def print_optimal_parens(s, i, j):
+    if i == j:
+        return f'A{i}'
+    k = s[i][j]
+    left = print_optimal_parens(s, i, k)
+    right = print_optimal_parens(s, k + 1, j)
+    return f'({left} x {right})'
+def print_dp_table(m, n):
+    print('\nDP Cost Table m[i][j]:')
+    print(f'{"":>6}', end='')
+    for j in range(1, n + 1):
+        print(f'A{j:>8}', end='')
+    print()
+    for i in range(1, n + 1):
+        print(f'A{i:<5}', end='')
+        for j in range(1, n + 1):
+            if j < i:
+                print(f'{"---":>9}', end='')
+            else:
+                print(f'{m[i][j]:>9}', end='')
+        print()
+# A1(10x30), A2(30x5), A3(5x60), A4(60x10)
+dims = [10, 30, 5, 60, 10]
+n = len(dims) - 1
+print(f'Matrix Dimensions:')
+for i in range(n):
+    print(f' A{i+1}: {dims[i]} x {dims[i+1]}')
+m, s = matrix_chain_order(dims)
+print(f'\nMinimum scalar multiplications: {m[1][n]}')
+print(f'Optimal parenthesization: {print_optimal_parens(s, 1, n)}')
+print_dp_table(m, n)
